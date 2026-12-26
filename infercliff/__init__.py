@@ -34,4 +34,3 @@ __all__ = [
     "generate_synthetic_trace",
     "export_frontier_dataset",
 ]
-
