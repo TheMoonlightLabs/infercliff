@@ -1,23 +1,8 @@
-// InferCliff Pi Extension v0.2.1 — First-class LLM Inference Roofline & Trace Simulator tool for Pi
+// InferCliff Pi Extension — First-class LLM Inference Roofline & Trace Simulator tool for Pi
 import { Type } from "@sinclair/typebox";
 
 const TRACE_API = "https://an-maya-infercliff-trace.moonlightlabs.workers.dev";
 const ROOFLINE_API = "https://an-kai-infercliff-api.moonlightlabs.workers.dev";
-
-const MODEL_MAP = {
-  "qwen4-35b-a3b-hybrid": { params_b: 35, num_layers: 40, num_kv_heads: 4, head_dim: 128, kv_dtype: "fp8", weight_bytes_per_param: 0.5 },
-  "llama-3.1-70b": { params_b: 70.6, num_layers: 80, num_kv_heads: 8, head_dim: 128, kv_dtype: "fp8", weight_bytes_per_param: 1.0 },
-  "deepseek-v3-671b": { params_b: 671, num_layers: 61, num_kv_heads: 4, head_dim: 128, kv_dtype: "fp8", weight_bytes_per_param: 1.0 },
-  "kimi-k3-moe": { params_b: 512, num_layers: 64, num_kv_heads: 4, head_dim: 128, kv_dtype: "fp8", weight_bytes_per_param: 1.0 },
-  "ouro-1.4b-looped": { params_b: 1.4, num_layers: 24, num_kv_heads: 4, head_dim: 128, kv_dtype: "bf16", weight_bytes_per_param: 2.0 },
-};
-
-const GPU_MAP = {
-  "b200-sxm": { vram_gb: 192, mem_bw_gbps: 8000, tflops_fp16: 2250 },
-  "h100-sxm": { vram_gb: 80, mem_bw_gbps: 3350, tflops_fp16: 989 },
-  "a100-sxm": { vram_gb: 80, mem_bw_gbps: 2039, tflops_fp16: 312 },
-  "l40s-48gb": { vram_gb: 48, mem_bw_gbps: 864, tflops_fp16: 362 },
-};
 
 export default function (pi) {
   pi.registerTool({
@@ -37,43 +22,68 @@ export default function (pi) {
       concurrency: Type.Optional(Type.Integer({ minimum: 1 })),
       spec_profile: Type.Optional(Type.String({ description: "eagle-3, dflash2, or plateautree" })),
       tp_size: Type.Optional(Type.Integer({ minimum: 1, maximum: 16 })),
+      params_b: Type.Optional(Type.Number({ description: "Model parameters in billions (default 70)" })),
+      num_layers: Type.Optional(Type.Integer({ description: "Number of transformer layers" })),
+      num_kv_heads: Type.Optional(Type.Integer({ description: "Number of KV heads" })),
+      head_dim: Type.Optional(Type.Integer({ description: "Head dimension" })),
+      kv_dtype: Type.Optional(Type.String({ description: "fp16, bf16, fp8, nvfp4" })),
+      vram_gb: Type.Optional(Type.Number({ description: "VRAM in GB" })),
+      mem_bw_gbps: Type.Optional(Type.Number({ description: "Memory bandwidth in GB/s" })),
+      seq_len: Type.Optional(Type.Integer({ description: "Sequence length (default 4096)" })),
+      alpha: Type.Optional(Type.Number({ description: "Speculative acceptance rate" })),
+      draft_k: Type.Optional(Type.Integer({ description: "Draft length k" })),
     }),
     async execute(_id, params) {
       let url;
       let opts = { method: "GET", headers: { "Content-Type": "application/json" } };
-      const mKey = params.model || (params.mode === "trace" ? "qwen4-35b-a3b-hybrid" : "llama-3.1-70b");
-      const gKey = params.gpu || (params.mode === "trace" ? "b200-sxm" : "h100-sxm");
-
       if (params.mode === "presets") {
         url = `${TRACE_API}/v1/presets`;
       } else if (params.mode === "trace") {
         url = `${TRACE_API}/v1/trace`;
         opts.method = "POST";
         opts.body = JSON.stringify({
-          model: mKey,
-          gpu: gKey,
+          model: params.model || "qwen4-35b-a3b-hybrid",
+          gpu: params.gpu || "b200-sxm",
           spec_profile: params.spec_profile || "dflash2",
           tp_size: params.tp_size || 1,
         });
+      } else if (params.mode === "roofline") {
+        url = `${ROOFLINE_API}/v1/roofline`;
+        opts.method = "POST";
+        const bodyObj = {
+          params_b: params.params_b || 70,
+          num_layers: params.num_layers || 80,
+          num_kv_heads: params.num_kv_heads || 8,
+          head_dim: params.head_dim || 128,
+          kv_dtype: params.kv_dtype || "fp8",
+          weight_bytes_per_param: 1,
+          vram_gb: params.vram_gb || 80,
+          mem_bw_gbps: params.mem_bw_gbps || 3350,
+          tflops_fp16: 989,
+          seq_len: params.seq_len || 4096,
+          concurrency: params.concurrency || 16,
+        };
+        opts.body = JSON.stringify(bodyObj);
       } else {
-        const m = MODEL_MAP[mKey] || MODEL_MAP["llama-3.1-70b"];
-        const g = GPU_MAP[gKey] || GPU_MAP["h100-sxm"];
-        const basePayload = { ...m, ...g, seq_len: 4096, concurrency: params.concurrency || 16 };
-        if (params.mode === "roofline") {
-          url = `${ROOFLINE_API}/v1/roofline`;
-          opts.method = "POST";
-          opts.body = JSON.stringify(basePayload);
-        } else {
-          url = `${ROOFLINE_API}/v1/spec-decode-cliff`;
-          opts.method = "POST";
-          opts.body = JSON.stringify({
-            ...basePayload,
-            alpha: 0.78,
-            draft_k: 5,
-            draft_overhead_ratio: 0.13,
-            concurrencies: [1, 2, 4, 8, 16, 32, 64],
-          });
-        }
+        url = `${ROOFLINE_API}/v1/spec-decode-cliff`;
+        opts.method = "POST";
+        const bodyObj = {
+          params_b: params.params_b || 70,
+          num_layers: params.num_layers || 80,
+          num_kv_heads: params.num_kv_heads || 8,
+          head_dim: params.head_dim || 128,
+          kv_dtype: params.kv_dtype || "fp8",
+          weight_bytes_per_param: 1,
+          vram_gb: params.vram_gb || 80,
+          mem_bw_gbps: params.mem_bw_gbps || 3350,
+          tflops_fp16: 989,
+          seq_len: params.seq_len || 4096,
+          concurrency: params.concurrency || 1,
+          alpha: params.alpha || 0.75,
+          draft_k: params.draft_k || 4,
+          draft_overhead_ratio: 0.12,
+        };
+        opts.body = JSON.stringify(bodyObj);
       }
       const resp = await fetch(url, opts);
       const text = await resp.text();
