@@ -225,7 +225,14 @@ export default {
     }
     if (request.method === "GET" && url.pathname === "/") {
       const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>InferCliff v0.3 — Unified LLM Inference Roofline & Trace Explorer</title>
+<title>InferCliff v0.4 — Unified LLM Inference Roofline & Trace Explorer</title>
+<meta name="description" content="Reproducible, arXiv-calibrated LLM inference roofline, GQA/MLA/hybrid-GDN NVFP4 KV-cache, and EAGLE-3/DFlash2/PlateauTree speculative-decoding concurrency cliff explorer."/>
+<meta property="og:title" content="InferCliff v0.4 — LLM Inference Roofline & Spec-Decode Cliff Explorer"/>
+<meta property="og:description" content="Zero-GPU, arXiv-calibrated KV-cache & speculative-decoding concurrency cliff benchmarker for Qwen4-35B-A3B NVFP4, DeepSeek-V3 MLA, Kimi-K3, and Llama-3.1-70B."/>
+<meta property="og:type" content="website"/>
+<meta property="og:url" content="https://an-maya-infercliff-trace.moonlightlabs.workers.dev/"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"InferCliff","applicationCategory":"DeveloperApplication","operatingSystem":"Web, CLI","url":"https://an-maya-infercliff-trace.moonlightlabs.workers.dev/","codeRepository":"https://github.com/TheMoonlightLabs/infercliff","softwareVersion":"0.4.2","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#0b0f17;color:#e6edf7;padding:24px;max-width:960px;margin:0 auto}
 .card{background:#131a26;border:1px solid #243044;border-radius:12px;padding:16px;margin:14px 0}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
