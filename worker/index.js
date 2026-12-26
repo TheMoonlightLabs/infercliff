@@ -33,8 +33,8 @@ function checkAllowedKeys(body, allowed) {
   }
 }
 
-function computeRoofline(body) {
-  checkAllowedKeys(body, ALLOWED_ROOFLINE_KEYS);
+function computeRoofline(body, skipKeyCheck = false) {
+  if (!skipKeyCheck) checkAllowedKeys(body, ALLOWED_ROOFLINE_KEYS);
   const paramsB = body.params_b ?? 70;
   const numLayers = body.num_layers ?? 80;
   const numKvHeads = body.num_kv_heads ?? 8;
@@ -123,7 +123,7 @@ function computeSpecDecodeCliff(body) {
   let cliffConcurrency = null;
 
   for (const c of concurrencies) {
-    const base = computeRoofline({ ...body, concurrency: c });
+    const base = computeRoofline({ ...body, concurrency: c }, true);
     const verifyCost = 1.0 + (draftK * 0.08 * Math.min(c, 32)) / 4.0;
     const draftCost = draftK * draftOverhead;
     const specTokS = (base.estimated_tok_s * meanAccepted) / (verifyCost + draftCost);
@@ -209,6 +209,23 @@ export default {
           },
         },
       });
+    }
+    if (request.method === "POST" && url.pathname === "/v1/batch-sweep") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return jsonResponse({ error: "Invalid JSON body" }, 400);
+      }
+      if (!body || typeof body !== "object" || !Array.isArray(body.configs) || body.configs.length === 0 || body.configs.length > 16) {
+        return jsonResponse({ error: "configs must be a non-empty array of 1..16 roofline objects" }, 400);
+      }
+      try {
+        const results = body.configs.map((cfg) => computeRoofline(cfg));
+        return jsonResponse({ ok: true, count: results.length, results });
+      } catch (err) {
+        return jsonResponse({ ok: false, error: err.message }, 400);
+      }
     }
     if (request.method === "POST" && (url.pathname === "/v1/roofline" || url.pathname === "/v1/spec-decode-cliff")) {
       const contentLength = Number(request.headers.get("content-length") || 0);
