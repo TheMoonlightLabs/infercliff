@@ -1,84 +1,69 @@
-"""CLI entrypoint for InferCliff (`python3 -m infercliff.cli ...`)."""
+"""CLI for InferCliff."""
 
 import argparse
 import json
 import sys
-from pathlib import Path
 
-from .engine import (
-    compute_roofline,
-    export_frontier_dataset,
-    find_spec_decode_cliff,
-    generate_synthetic_trace,
-    simulate_trace,
-)
-from .presets import GPUS, MODELS, SPEC_PROFILES
+from .model import HardwareSpec, ModelSpec, compute_roofline, compute_spec_decode_cliff
 
 
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="infercliff", description="Reproducible LLM inference roofline & spec-decode cliff benchmarker")
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="infercliff", description="Zero-GPU LLM Inference Roofline & Spec-Decode Cliff Benchmarker")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("presets", help="List available GPU, model, and spec-decode presets")
-
-    p_roof = sub.add_parser("roofline", help="Compute KV-cache VRAM and decode roofline")
-    p_roof.add_argument("--model", default="qwen4-35b-a3b-hybrid")
-    p_roof.add_argument("--gpu", default="b200-sxm")
-    p_roof.add_argument("--concurrency", type=int, default=16)
-    p_roof.add_argument("--prompt-len", type=int, default=4096)
-    p_roof.add_argument("--output-len", type=int, default=512)
-    p_roof.add_argument("--tp", type=int, default=1)
-    p_roof.add_argument("--prefix-hit", type=float, default=0.0)
-
-    p_cliff = sub.add_parser("cliff", help="Find speculative decoding concurrency cliff")
-    p_cliff.add_argument("--model", default="llama-3.1-70b")
-    p_cliff.add_argument("--gpu", default="h100-sxm")
-    p_cliff.add_argument("--spec", default="dflash2")
-    p_cliff.add_argument("--tp", type=int, default=1)
-
-    p_trace = sub.add_parser("trace", help="Run trace-driven workload simulation")
-    p_trace.add_argument("--model", default="qwen4-35b-a3b-hybrid")
-    p_trace.add_argument("--gpu", default="b200-sxm")
-    p_trace.add_argument("--spec", default="dflash2")
-    p_trace.add_argument("--requests", type=int, default=40)
-    p_trace.add_argument("--trace-file", type=str, default=None)
-
-    p_exp = sub.add_parser("export-dataset", help="Export full reproducible frontier benchmark dataset JSON")
-    p_exp.add_argument("--out", type=str, default=None)
+    for name in ("roofline", "cliff"):
+        p = sub.add_parser(name)
+        p.add_argument("--model", default="llama3-70b-fp8")
+        p.add_argument("--params-b", type=float, default=70.0)
+        p.add_argument("--layers", type=int, default=80)
+        p.add_argument("--kv-heads", type=int, default=8)
+        p.add_argument("--head-dim", type=int, default=128)
+        p.add_argument("--kv-dtype", default="fp8", choices=["fp16", "bf16", "fp8", "nvfp4"])
+        p.add_argument("--weight-bytes", type=float, default=1.0)
+        p.add_argument("--vision-tokens", type=int, default=0)
+        p.add_argument("--hw", default="H100-80GB")
+        p.add_argument("--vram-gb", type=float, default=80.0)
+        p.add_argument("--mem-bw-gbps", type=float, default=3350.0)
+        p.add_argument("--tflops", type=float, default=989.0)
+        p.add_argument("--seq-len", type=int, default=4096)
+        if name == "roofline":
+            p.add_argument("--concurrency", type=int, default=1)
+        else:
+            p.add_argument("--alpha", type=float, default=0.75)
+            p.add_argument("--draft-k", type=int, default=4)
+            p.add_argument("--draft-overhead", type=float, default=0.12)
 
     args = parser.parse_args(argv)
+    model = ModelSpec(
+        name=args.model,
+        params_b=args.params_b,
+        num_layers=args.layers,
+        num_kv_heads=args.kv_heads,
+        head_dim=args.head_dim,
+        kv_dtype=args.kv_dtype,
+        weight_bytes_per_param=args.weight_bytes,
+        vision_tokens_per_req=args.vision_tokens,
+    )
+    hw = HardwareSpec(
+        name=args.hw,
+        vram_gb=args.vram_gb,
+        mem_bw_gbps=args.mem_bw_gbps,
+        tflops_fp16=args.tflops,
+    )
 
-    if args.cmd == "presets":
-        out = {"gpus": list(GPUS.keys()), "models": list(MODELS.keys()), "spec_profiles": list(SPEC_PROFILES.keys())}
-    elif args.cmd == "roofline":
-        out = compute_roofline(
-            model=args.model,
-            gpu=args.gpu,
-            concurrency=args.concurrency,
-            prompt_len=args.prompt_len,
-            output_len=args.output_len,
-            tp_size=args.tp,
-            prefix_hit_ratio=args.prefix_hit,
-        )
-    elif args.cmd == "cliff":
-        out = find_spec_decode_cliff(model=args.model, gpu=args.gpu, spec_profile=args.spec, tp_size=args.tp)
-    elif args.cmd == "trace":
-        if args.trace_file:
-            trace = [json.loads(line) for line in Path(args.trace_file).read_text().splitlines() if line.strip()]
-        else:
-            trace = generate_synthetic_trace(num_requests=args.requests)
-        out = simulate_trace(trace, model=args.model, gpu=args.gpu, spec_profile=args.spec)
-    elif args.cmd == "export-dataset":
-        out = export_frontier_dataset()
-        if args.out:
-            Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-            Path(args.out).write_text(json.dumps(out, indent=2))
-            print(json.dumps({"ok": True, "written": args.out, "benchmarks": len(out["benchmarks"])}))
-            return 0
+    if args.cmd == "roofline":
+        res = compute_roofline(model, hw, seq_len=args.seq_len, concurrency=args.concurrency)
     else:
-        return 1
+        res = compute_spec_decode_cliff(
+            model,
+            hw,
+            seq_len=args.seq_len,
+            alpha=args.alpha,
+            draft_k=args.draft_k,
+            draft_overhead_ratio=args.draft_overhead,
+        )
 
-    print(json.dumps(out, indent=2))
+    print(json.dumps(res.to_dict(), indent=2))
     return 0
 
 
