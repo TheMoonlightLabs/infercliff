@@ -17,7 +17,24 @@ function isPosNum(v) {
   return typeof v === "number" && Number.isFinite(v) && v > 0;
 }
 
+const ALLOWED_ROOFLINE_KEYS = new Set([
+  "params_b", "num_layers", "num_kv_heads", "head_dim", "kv_dtype",
+  "weight_bytes_per_param", "vision_tokens_per_req", "vram_gb",
+  "mem_bw_gbps", "tflops_fp16", "seq_len", "concurrency",
+]);
+const ALLOWED_SPEC_KEYS = new Set([
+  ...ALLOWED_ROOFLINE_KEYS, "alpha", "draft_k", "draft_overhead_ratio", "concurrencies",
+]);
+
+function checkAllowedKeys(body, allowed) {
+  const unknown = Object.keys(body).filter((k) => !allowed.has(k));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown field(s): ${unknown.join(", ")}`);
+  }
+}
+
 function computeRoofline(body) {
+  checkAllowedKeys(body, ALLOWED_ROOFLINE_KEYS);
   const paramsB = body.params_b ?? 70;
   const numLayers = body.num_layers ?? 80;
   const numKvHeads = body.num_kv_heads ?? 8;
@@ -88,6 +105,7 @@ function computeRoofline(body) {
 }
 
 function computeSpecDecodeCliff(body) {
+  checkAllowedKeys(body, ALLOWED_SPEC_KEYS);
   const alpha = body.alpha ?? 0.75;
   const draftK = body.draft_k ?? 4;
   const draftOverhead = body.draft_overhead_ratio ?? 0.12;
