@@ -1,0 +1,1115 @@
+{
+  "schema_version": "infercliff.dataset.v1",
+  "arxiv_sources": [
+    "arXiv:2612.40677 (TorchSpec)",
+    "arXiv:2612.40534 (TokenBox)",
+    "arXiv:2612.40521 (PlateauTree)",
+    "arXiv:2612.41143 (Looped-KV)"
+  ],
+  "gpus": {
+    "h100-sxm": {
+      "name": "NVIDIA H100 SXM 80GB",
+      "vram_gb": 80.0,
+      "mem_bw_gb_s": 3350.0,
+      "tflops_bf16": 989.0,
+      "tflops_fp8": 1979.0,
+      "tflops_nvfp4": 1979.0,
+      "tile_alignment": 16
+    },
+    "b200-sxm": {
+      "name": "NVIDIA B200 SXM 192GB (Blackwell NVFP4)",
+      "vram_gb": 192.0,
+      "mem_bw_gb_s": 8000.0,
+      "tflops_bf16": 2250.0,
+      "tflops_fp8": 4500.0,
+      "tflops_nvfp4": 9000.0,
+      "tile_alignment": 32
+    },
+    "a100-sxm": {
+      "name": "NVIDIA A100 SXM 80GB",
+      "vram_gb": 80.0,
+      "mem_bw_gb_s": 2039.0,
+      "tflops_bf16": 312.0,
+      "tflops_fp8": 312.0,
+      "tflops_nvfp4": 312.0,
+      "tile_alignment": 16
+    },
+    "l40s-48gb": {
+      "name": "NVIDIA L40S 48GB",
+      "vram_gb": 48.0,
+      "mem_bw_gb_s": 864.0,
+      "tflops_bf16": 362.0,
+      "tflops_fp8": 733.0,
+      "tflops_nvfp4": 733.0,
+      "tile_alignment": 16
+    },
+    "ascend-950dt": {
+      "name": "Ascend 950DT (PlateauTree arXiv:2612.40521)",
+      "vram_gb": 128.0,
+      "mem_bw_gb_s": 3200.0,
+      "tflops_bf16": 1000.0,
+      "tflops_fp8": 2000.0,
+      "tflops_nvfp4": 2000.0,
+      "tile_alignment": 16
+    }
+  },
+  "models": {
+    "llama-3.1-70b": {
+      "name": "Llama-3.1-70B-Instruct",
+      "arch": "gqa",
+      "total_params_b": 70.6,
+      "active_params_b": 70.6,
+      "num_layers": 80,
+      "num_kv_heads": 8,
+      "head_dim": 128,
+      "default_weight_dtype": "fp8",
+      "default_kv_dtype": "fp8",
+      "source": "Meta Llama 3.1"
+    },
+    "qwen4-35b-a3b-hybrid": {
+      "name": "Qwen4-35B-A3B (Hybrid QSA/Gated-DeltaNet NVFP4)",
+      "arch": "hybrid_gdn",
+      "total_params_b": 35.0,
+      "active_params_b": 3.0,
+      "num_layers": 40,
+      "attn_layer_fraction": 0.25,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "gdn_state_mb_per_seq": 18.0,
+      "default_weight_dtype": "nvfp4",
+      "default_kv_dtype": "fp8",
+      "source": "r/LocalLLaMA (583 upvotes) & PlateauTree arXiv:2612.40521"
+    },
+    "deepseek-v3-671b": {
+      "name": "DeepSeek-V3-671B (MLA MoE)",
+      "arch": "mla",
+      "total_params_b": 671.0,
+      "active_params_b": 37.0,
+      "num_layers": 61,
+      "mla_kv_lora_rank": 512,
+      "mla_qk_rope_head_dim": 64,
+      "default_weight_dtype": "fp8",
+      "default_kv_dtype": "fp8",
+      "source": "DeepSeek-V3 MLA"
+    },
+    "kimi-k3-moe": {
+      "name": "Kimi-K3 Frontier MoE (TorchSpec arXiv:2612.40677)",
+      "arch": "mla",
+      "total_params_b": 512.0,
+      "active_params_b": 32.0,
+      "num_layers": 64,
+      "mla_kv_lora_rank": 512,
+      "mla_qk_rope_head_dim": 64,
+      "default_weight_dtype": "fp8",
+      "default_kv_dtype": "fp8",
+      "source": "TorchSpec arXiv:2612.40677"
+    },
+    "ouro-1.4b-looped": {
+      "name": "Ouro-1.4B Looped Transformer (arXiv:2612.41143)",
+      "arch": "looped_kv",
+      "total_params_b": 1.4,
+      "active_params_b": 1.4,
+      "num_layers": 24,
+      "loop_passes": 4,
+      "num_kv_heads": 4,
+      "head_dim": 128,
+      "default_weight_dtype": "bf16",
+      "default_kv_dtype": "bf16",
+      "source": "Looped-KV arXiv:2612.41143"
+    }
+  },
+  "spec_profiles": {
+    "eagle-3": {
+      "name": "EAGLE-3 Draft Head",
+      "draft_k": 5,
+      "acceptance_rate": 0.78,
+      "draft_overhead_ratio": 0.14,
+      "verify_compute_factor": 1.0,
+      "source": "EAGLE-3 / TorchSpec arXiv:2612.40677"
+    },
+    "dflash2": {
+      "name": "DFlash2 (TorchSpec Kimi-K3 Calibration)",
+      "draft_k": 6,
+      "acceptance_rate": 0.8,
+      "draft_overhead_ratio": 0.13,
+      "verify_compute_factor": 0.95,
+      "source": "TorchSpec arXiv:2612.40677 (2.1x @ c=1 -> 1.16x @ c=32)"
+    },
+    "plateautree": {
+      "name": "PlateauTree Comb Draft-Tree (TREE_MODE=auto)",
+      "draft_k": 8,
+      "acceptance_rate": 0.72,
+      "draft_overhead_ratio": 0.15,
+      "verify_compute_factor": 0.9,
+      "source": "PlateauTree arXiv:2612.40521 (+15.7% over linear spec)"
+    }
+  },
+  "benchmarks": [
+    {
+      "id": "qwen4-35b-a3b-hybrid__b200-sxm__dflash2__tp1",
+      "model": "qwen4-35b-a3b-hybrid",
+      "model_name": "Qwen4-35B-A3B (Hybrid QSA/Gated-DeltaNet NVFP4)",
+      "gpu": "b200-sxm",
+      "gpu_name": "NVIDIA B200 SXM 192GB (Blackwell NVFP4)",
+      "tp_size": 1,
+      "spec_profile": "dflash2",
+      "roofline_c16": {
+        "model": "qwen4-35b-a3b-hybrid",
+        "gpu": "b200-sxm",
+        "tp_size": 1,
+        "concurrency": 16,
+        "weight_dtype": "nvfp4",
+        "kv_dtype": "fp8",
+        "weights_gb": 17.5,
+        "kv_per_token_kb": 10.0,
+        "kv_total_gb": 0.7,
+        "gdn_state_gb": 0.281,
+        "used_vram_gb": 19.18,
+        "total_vram_gb": 192.0,
+        "fits_in_vram": true,
+        "max_concurrency": 2824,
+        "ridge_point_flops_per_byte": 1125.0,
+        "arithmetic_intensity": 42.57,
+        "bottleneck": "memory_bandwidth",
+        "ttft_ms": 2.92,
+        "tpot_ms": 0.28,
+        "estimated_tok_s": 56763.39
+      },
+      "cliff": {
+        "model": "qwen4-35b-a3b-hybrid",
+        "gpu": "b200-sxm",
+        "spec_profile": "dflash2",
+        "spec_source": "TorchSpec arXiv:2612.40677 (2.1x @ c=1 -> 1.16x @ c=32)",
+        "mean_accepted_tokens": 3.951,
+        "cliff_concurrency": 48,
+        "recommended_auto_gate": "TREE_MODE=auto (disable spec-decode for c >= 48)",
+        "points": [
+          {
+            "concurrency": 1,
+            "baseline_tok_s": 5170.68,
+            "spec_tok_s": 10983.91,
+            "speedup": 2.124,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 2,
+            "baseline_tok_s": 10035.3,
+            "spec_tok_s": 20169.23,
+            "speedup": 2.01,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 4,
+            "baseline_tok_s": 18949.0,
+            "spec_tok_s": 35247.37,
+            "speedup": 1.86,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 8,
+            "baseline_tok_s": 34088.11,
+            "spec_tok_s": 56146.53,
+            "speedup": 1.647,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 12,
+            "baseline_tok_s": 46461.41,
+            "spec_tok_s": 68851.55,
+            "speedup": 1.482,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 16,
+            "baseline_tok_s": 56763.39,
+            "spec_tok_s": 78295.26,
+            "speedup": 1.379,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 24,
+            "baseline_tok_s": 72935.52,
+            "spec_tok_s": 89354.28,
+            "speedup": 1.225,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 32,
+            "baseline_tok_s": 85051.26,
+            "spec_tok_s": 95464.94,
+            "speedup": 1.122,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 48,
+            "baseline_tok_s": 101994.09,
+            "spec_tok_s": 101667.26,
+            "speedup": 0.997,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 64,
+            "baseline_tok_s": 113276.87,
+            "spec_tok_s": 103629.84,
+            "speedup": 0.915,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 96,
+            "baseline_tok_s": 127366.39,
+            "spec_tok_s": 102248.33,
+            "speedup": 0.803,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 128,
+            "baseline_tok_s": 135812.66,
+            "spec_tok_s": 98749.91,
+            "speedup": 0.727,
+            "is_cliff": true,
+            "fits_in_vram": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "qwen4-35b-a3b-hybrid__h100-sxm__plateautree__tp1",
+      "model": "qwen4-35b-a3b-hybrid",
+      "model_name": "Qwen4-35B-A3B (Hybrid QSA/Gated-DeltaNet NVFP4)",
+      "gpu": "h100-sxm",
+      "gpu_name": "NVIDIA H100 SXM 80GB",
+      "tp_size": 1,
+      "spec_profile": "plateautree",
+      "roofline_c16": {
+        "model": "qwen4-35b-a3b-hybrid",
+        "gpu": "h100-sxm",
+        "tp_size": 1,
+        "concurrency": 16,
+        "weight_dtype": "nvfp4",
+        "kv_dtype": "fp8",
+        "weights_gb": 17.5,
+        "kv_per_token_kb": 10.0,
+        "kv_total_gb": 0.7,
+        "gdn_state_gb": 0.281,
+        "used_vram_gb": 19.18,
+        "total_vram_gb": 80.0,
+        "fits_in_vram": true,
+        "max_concurrency": 1004,
+        "ridge_point_flops_per_byte": 590.75,
+        "arithmetic_intensity": 42.57,
+        "bottleneck": "memory_bandwidth",
+        "ttft_ms": 12.87,
+        "tpot_ms": 0.67,
+        "estimated_tok_s": 23769.67
+      },
+      "cliff": {
+        "model": "qwen4-35b-a3b-hybrid",
+        "gpu": "h100-sxm",
+        "spec_profile": "plateautree",
+        "spec_source": "PlateauTree arXiv:2612.40521 (+15.7% over linear spec)",
+        "mean_accepted_tokens": 3.386,
+        "cliff_concurrency": 12,
+        "recommended_auto_gate": "TREE_MODE=auto (disable spec-decode for c >= 12)",
+        "points": [
+          {
+            "concurrency": 1,
+            "baseline_tok_s": 2165.22,
+            "spec_tok_s": 3155.87,
+            "speedup": 1.458,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 2,
+            "baseline_tok_s": 4202.28,
+            "spec_tok_s": 5784.46,
+            "speedup": 1.377,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 4,
+            "baseline_tok_s": 7934.89,
+            "spec_tok_s": 10084.56,
+            "speedup": 1.271,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 8,
+            "baseline_tok_s": 14274.4,
+            "spec_tok_s": 15759.06,
+            "speedup": 1.104,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 12,
+            "baseline_tok_s": 19455.71,
+            "spec_tok_s": 19317.6,
+            "speedup": 0.993,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 16,
+            "baseline_tok_s": 23769.67,
+            "spec_tok_s": 21831.0,
+            "speedup": 0.918,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 24,
+            "baseline_tok_s": 30541.75,
+            "spec_tok_s": 24682.77,
+            "speedup": 0.808,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 32,
+            "baseline_tok_s": 35615.22,
+            "spec_tok_s": 26299.88,
+            "speedup": 0.738,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 48,
+            "baseline_tok_s": 42710.02,
+            "spec_tok_s": 27688.03,
+            "speedup": 0.648,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 64,
+            "baseline_tok_s": 47434.69,
+            "spec_tok_s": 27888.64,
+            "speedup": 0.588,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 96,
+            "baseline_tok_s": 53334.67,
+            "spec_tok_s": 27225.85,
+            "speedup": 0.51,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 128,
+            "baseline_tok_s": 56871.55,
+            "spec_tok_s": 26067.15,
+            "speedup": 0.458,
+            "is_cliff": true,
+            "fits_in_vram": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "llama-3.1-70b__h100-sxm__eagle-3__tp1",
+      "model": "llama-3.1-70b",
+      "model_name": "Llama-3.1-70B-Instruct",
+      "gpu": "h100-sxm",
+      "gpu_name": "NVIDIA H100 SXM 80GB",
+      "tp_size": 1,
+      "spec_profile": "eagle-3",
+      "roofline_c16": {
+        "model": "llama-3.1-70b",
+        "gpu": "h100-sxm",
+        "tp_size": 1,
+        "concurrency": 16,
+        "weight_dtype": "fp8",
+        "kv_dtype": "fp8",
+        "weights_gb": 70.6,
+        "kv_per_token_kb": 160.0,
+        "kv_total_gb": 11.25,
+        "gdn_state_gb": 0.0,
+        "used_vram_gb": 84.67,
+        "total_vram_gb": 80.0,
+        "fits_in_vram": false,
+        "max_concurrency": 9,
+        "ridge_point_flops_per_byte": 590.75,
+        "arithmetic_intensity": 27.32,
+        "bottleneck": "memory_bandwidth",
+        "ttft_ms": 313.32,
+        "tpot_ms": 24.68,
+        "estimated_tok_s": 648.29
+      },
+      "cliff": {
+        "model": "llama-3.1-70b",
+        "gpu": "h100-sxm",
+        "spec_profile": "eagle-3",
+        "spec_source": "EAGLE-3 / TorchSpec arXiv:2612.40677",
+        "mean_accepted_tokens": 3.522,
+        "cliff_concurrency": 96,
+        "recommended_auto_gate": "TREE_MODE=auto (disable spec-decode for c >= 96)",
+        "points": [
+          {
+            "concurrency": 1,
+            "baseline_tok_s": 46.95,
+            "spec_tok_s": 95.34,
+            "speedup": 2.031,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 2,
+            "baseline_tok_s": 92.91,
+            "spec_tok_s": 185.05,
+            "speedup": 1.992,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 4,
+            "baseline_tok_s": 182.02,
+            "spec_tok_s": 349.44,
+            "speedup": 1.92,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 8,
+            "baseline_tok_s": 349.69,
+            "spec_tok_s": 627.89,
+            "speedup": 1.796,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 12,
+            "baseline_tok_s": 504.65,
+            "spec_tok_s": 853.67,
+            "speedup": 1.692,
+            "is_cliff": false,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 16,
+            "baseline_tok_s": 648.29,
+            "spec_tok_s": 1039.35,
+            "speedup": 1.603,
+            "is_cliff": false,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 24,
+            "baseline_tok_s": 906.23,
+            "spec_tok_s": 1323.53,
+            "speedup": 1.46,
+            "is_cliff": false,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 32,
+            "baseline_tok_s": 1131.29,
+            "spec_tok_s": 1526.64,
+            "speedup": 1.349,
+            "is_cliff": false,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 48,
+            "baseline_tok_s": 1505.07,
+            "spec_tok_s": 1786.46,
+            "speedup": 1.187,
+            "is_cliff": false,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 64,
+            "baseline_tok_s": 1802.92,
+            "spec_tok_s": 1932.14,
+            "speedup": 1.072,
+            "is_cliff": false,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 96,
+            "baseline_tok_s": 2247.73,
+            "spec_tok_s": 2057.32,
+            "speedup": 0.915,
+            "is_cliff": true,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 128,
+            "baseline_tok_s": 2564.03,
+            "spec_tok_s": 2078.7,
+            "speedup": 0.811,
+            "is_cliff": true,
+            "fits_in_vram": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "llama-3.1-70b__b200-sxm__dflash2__tp1",
+      "model": "llama-3.1-70b",
+      "model_name": "Llama-3.1-70B-Instruct",
+      "gpu": "b200-sxm",
+      "gpu_name": "NVIDIA B200 SXM 192GB (Blackwell NVFP4)",
+      "tp_size": 1,
+      "spec_profile": "dflash2",
+      "roofline_c16": {
+        "model": "llama-3.1-70b",
+        "gpu": "b200-sxm",
+        "tp_size": 1,
+        "concurrency": 16,
+        "weight_dtype": "fp8",
+        "kv_dtype": "fp8",
+        "weights_gb": 70.6,
+        "kv_per_token_kb": 160.0,
+        "kv_total_gb": 11.25,
+        "gdn_state_gb": 0.0,
+        "used_vram_gb": 84.67,
+        "total_vram_gb": 192.0,
+        "fits_in_vram": true,
+        "max_concurrency": 168,
+        "ridge_point_flops_per_byte": 562.5,
+        "arithmetic_intensity": 27.32,
+        "bottleneck": "memory_bandwidth",
+        "ttft_ms": 137.35,
+        "tpot_ms": 10.33,
+        "estimated_tok_s": 1548.14
+      },
+      "cliff": {
+        "model": "llama-3.1-70b",
+        "gpu": "b200-sxm",
+        "spec_profile": "dflash2",
+        "spec_source": "TorchSpec arXiv:2612.40677 (2.1x @ c=1 -> 1.16x @ c=32)",
+        "mean_accepted_tokens": 3.951,
+        "cliff_concurrency": 96,
+        "recommended_auto_gate": "TREE_MODE=auto (disable spec-decode for c >= 96)",
+        "points": [
+          {
+            "concurrency": 1,
+            "baseline_tok_s": 112.12,
+            "spec_tok_s": 243.37,
+            "speedup": 2.171,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 2,
+            "baseline_tok_s": 221.88,
+            "spec_tok_s": 471.47,
+            "speedup": 2.125,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 4,
+            "baseline_tok_s": 434.67,
+            "spec_tok_s": 886.55,
+            "speedup": 2.04,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 8,
+            "baseline_tok_s": 835.08,
+            "spec_tok_s": 1581.56,
+            "speedup": 1.894,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 12,
+            "baseline_tok_s": 1205.13,
+            "spec_tok_s": 2137.61,
+            "speedup": 1.774,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 16,
+            "baseline_tok_s": 1548.14,
+            "spec_tok_s": 2590.78,
+            "speedup": 1.673,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 24,
+            "baseline_tok_s": 2164.13,
+            "spec_tok_s": 3273.59,
+            "speedup": 1.513,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 32,
+            "baseline_tok_s": 2701.58,
+            "spec_tok_s": 3755.8,
+            "speedup": 1.39,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 48,
+            "baseline_tok_s": 3594.2,
+            "spec_tok_s": 4360.61,
+            "speedup": 1.213,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 64,
+            "baseline_tok_s": 4305.47,
+            "spec_tok_s": 4692.71,
+            "speedup": 1.09,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 96,
+            "baseline_tok_s": 5367.72,
+            "spec_tok_s": 4966.76,
+            "speedup": 0.925,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 128,
+            "baseline_tok_s": 6123.06,
+            "spec_tok_s": 5001.74,
+            "speedup": 0.817,
+            "is_cliff": true,
+            "fits_in_vram": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "deepseek-v3-671b__b200-sxm__dflash2__tp4",
+      "model": "deepseek-v3-671b",
+      "model_name": "DeepSeek-V3-671B (MLA MoE)",
+      "gpu": "b200-sxm",
+      "gpu_name": "NVIDIA B200 SXM 192GB (Blackwell NVFP4)",
+      "tp_size": 4,
+      "spec_profile": "dflash2",
+      "roofline_c16": {
+        "model": "deepseek-v3-671b",
+        "gpu": "b200-sxm",
+        "tp_size": 4,
+        "concurrency": 16,
+        "weight_dtype": "fp8",
+        "kv_dtype": "fp8",
+        "weights_gb": 671.0,
+        "kv_per_token_kb": 34.31,
+        "kv_total_gb": 2.41,
+        "gdn_state_gb": 0.0,
+        "used_vram_gb": 677.41,
+        "total_vram_gb": 768.0,
+        "fits_in_vram": true,
+        "max_concurrency": 616,
+        "ridge_point_flops_per_byte": 550.27,
+        "arithmetic_intensity": 29.91,
+        "bottleneck": "memory_bandwidth",
+        "ttft_ms": 19.97,
+        "tpot_ms": 1.34,
+        "estimated_tok_s": 11897.8
+      },
+      "cliff": {
+        "model": "deepseek-v3-671b",
+        "gpu": "b200-sxm",
+        "spec_profile": "dflash2",
+        "spec_source": "TorchSpec arXiv:2612.40677 (2.1x @ c=1 -> 1.16x @ c=32)",
+        "mean_accepted_tokens": 3.951,
+        "cliff_concurrency": 128,
+        "recommended_auto_gate": "TREE_MODE=auto (disable spec-decode for c >= 128)",
+        "points": [
+          {
+            "concurrency": 1,
+            "baseline_tok_s": 792.21,
+            "spec_tok_s": 1737.13,
+            "speedup": 2.193,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 2,
+            "baseline_tok_s": 1577.55,
+            "spec_tok_s": 3409.62,
+            "speedup": 2.161,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 4,
+            "baseline_tok_s": 3127.95,
+            "spec_tok_s": 6595.35,
+            "speedup": 2.109,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 8,
+            "baseline_tok_s": 6150.11,
+            "spec_tok_s": 12371.11,
+            "speedup": 2.012,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 12,
+            "baseline_tok_s": 9071.75,
+            "spec_tok_s": 17459.06,
+            "speedup": 1.925,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 16,
+            "baseline_tok_s": 11897.8,
+            "spec_tok_s": 21964.45,
+            "speedup": 1.846,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 24,
+            "baseline_tok_s": 17281.32,
+            "spec_tok_s": 29454.67,
+            "speedup": 1.704,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 32,
+            "baseline_tok_s": 22334.22,
+            "spec_tok_s": 35531.07,
+            "speedup": 1.591,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 48,
+            "baseline_tok_s": 31562.92,
+            "spec_tok_s": 44390.28,
+            "speedup": 1.406,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 64,
+            "baseline_tok_s": 39782.08,
+            "spec_tok_s": 50372.16,
+            "speedup": 1.266,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 96,
+            "baseline_tok_s": 53789.04,
+            "spec_tok_s": 57493.3,
+            "speedup": 1.069,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 128,
+            "baseline_tok_s": 65281.62,
+            "spec_tok_s": 60556.09,
+            "speedup": 0.928,
+            "is_cliff": true,
+            "fits_in_vram": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "kimi-k3-moe__b200-sxm__dflash2__tp4",
+      "model": "kimi-k3-moe",
+      "model_name": "Kimi-K3 Frontier MoE (TorchSpec arXiv:2612.40677)",
+      "gpu": "b200-sxm",
+      "gpu_name": "NVIDIA B200 SXM 192GB (Blackwell NVFP4)",
+      "tp_size": 4,
+      "spec_profile": "dflash2",
+      "roofline_c16": {
+        "model": "kimi-k3-moe",
+        "gpu": "b200-sxm",
+        "tp_size": 4,
+        "concurrency": 16,
+        "weight_dtype": "fp8",
+        "kv_dtype": "fp8",
+        "weights_gb": 512.0,
+        "kv_per_token_kb": 36.0,
+        "kv_total_gb": 2.53,
+        "gdn_state_gb": 0.0,
+        "used_vram_gb": 518.53,
+        "total_vram_gb": 768.0,
+        "fits_in_vram": true,
+        "max_concurrency": 1592,
+        "ridge_point_flops_per_byte": 550.27,
+        "arithmetic_intensity": 29.49,
+        "bottleneck": "memory_bandwidth",
+        "ttft_ms": 17.27,
+        "tpot_ms": 1.18,
+        "estimated_tok_s": 13567.64
+      },
+      "cliff": {
+        "model": "kimi-k3-moe",
+        "gpu": "b200-sxm",
+        "spec_profile": "dflash2",
+        "spec_source": "TorchSpec arXiv:2612.40677 (2.1x @ c=1 -> 1.16x @ c=32)",
+        "mean_accepted_tokens": 3.951,
+        "cliff_concurrency": 128,
+        "recommended_auto_gate": "TREE_MODE=auto (disable spec-decode for c >= 128)",
+        "points": [
+          {
+            "concurrency": 1,
+            "baseline_tok_s": 915.14,
+            "spec_tok_s": 2004.52,
+            "speedup": 2.19,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 2,
+            "baseline_tok_s": 1820.67,
+            "spec_tok_s": 3925.14,
+            "speedup": 2.156,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 4,
+            "baseline_tok_s": 3603.48,
+            "spec_tok_s": 7562.17,
+            "speedup": 2.099,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 8,
+            "baseline_tok_s": 7060.17,
+            "spec_tok_s": 14081.32,
+            "speedup": 1.994,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 12,
+            "baseline_tok_s": 10378.86,
+            "spec_tok_s": 19668.54,
+            "speedup": 1.895,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 16,
+            "baseline_tok_s": 13567.64,
+            "spec_tok_s": 24601.86,
+            "speedup": 1.813,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 24,
+            "baseline_tok_s": 19584.85,
+            "spec_tok_s": 32655.07,
+            "speedup": 1.667,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 32,
+            "baseline_tok_s": 25165.2,
+            "spec_tok_s": 39072.06,
+            "speedup": 1.553,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 48,
+            "baseline_tok_s": 35192.75,
+            "spec_tok_s": 48184.58,
+            "speedup": 1.369,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 64,
+            "baseline_tok_s": 43948.87,
+            "spec_tok_s": 53974.93,
+            "speedup": 1.228,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 96,
+            "baseline_tok_s": 58505.26,
+            "spec_tok_s": 60619.05,
+            "speedup": 1.036,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 128,
+            "baseline_tok_s": 70117.06,
+            "spec_tok_s": 63320.58,
+            "speedup": 0.903,
+            "is_cliff": true,
+            "fits_in_vram": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "ouro-1.4b-looped__l40s-48gb__eagle-3__tp1",
+      "model": "ouro-1.4b-looped",
+      "model_name": "Ouro-1.4B Looped Transformer (arXiv:2612.41143)",
+      "gpu": "l40s-48gb",
+      "gpu_name": "NVIDIA L40S 48GB",
+      "tp_size": 1,
+      "spec_profile": "eagle-3",
+      "roofline_c16": {
+        "model": "ouro-1.4b-looped",
+        "gpu": "l40s-48gb",
+        "tp_size": 1,
+        "concurrency": 16,
+        "weight_dtype": "bf16",
+        "kv_dtype": "bf16",
+        "weights_gb": 2.8,
+        "kv_per_token_kb": 192.0,
+        "kv_total_gb": 13.5,
+        "gdn_state_gb": 0.0,
+        "used_vram_gb": 16.41,
+        "total_vram_gb": 48.0,
+        "fits_in_vram": true,
+        "max_concurrency": 53,
+        "ridge_point_flops_per_byte": 418.98,
+        "arithmetic_intensity": 2.59,
+        "bottleneck": "memory_bandwidth",
+        "ttft_ms": 34.92,
+        "tpot_ms": 20.02,
+        "estimated_tok_s": 799.28
+      },
+      "cliff": {
+        "model": "ouro-1.4b-looped",
+        "gpu": "l40s-48gb",
+        "spec_profile": "eagle-3",
+        "spec_source": "EAGLE-3 / TorchSpec arXiv:2612.40677",
+        "mean_accepted_tokens": 3.522,
+        "cliff_concurrency": 12,
+        "recommended_auto_gate": "TREE_MODE=auto (disable spec-decode for c >= 12)",
+        "points": [
+          {
+            "concurrency": 1,
+            "baseline_tok_s": 233.14,
+            "spec_tok_s": 363.2,
+            "speedup": 1.558,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 2,
+            "baseline_tok_s": 374.68,
+            "spec_tok_s": 506.5,
+            "speedup": 1.352,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 4,
+            "baseline_tok_s": 537.99,
+            "spec_tok_s": 629.1,
+            "speedup": 1.169,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 8,
+            "baseline_tok_s": 687.91,
+            "spec_tok_s": 711.09,
+            "speedup": 1.034,
+            "is_cliff": false,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 12,
+            "baseline_tok_s": 758.36,
+            "spec_tok_s": 738.81,
+            "speedup": 0.974,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 16,
+            "baseline_tok_s": 799.28,
+            "spec_tok_s": 749.88,
+            "speedup": 0.938,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 24,
+            "baseline_tok_s": 844.88,
+            "spec_tok_s": 754.16,
+            "speedup": 0.893,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 32,
+            "baseline_tok_s": 869.68,
+            "spec_tok_s": 749.24,
+            "speedup": 0.862,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 48,
+            "baseline_tok_s": 895.98,
+            "spec_tok_s": 730.8,
+            "speedup": 0.816,
+            "is_cliff": true,
+            "fits_in_vram": true
+          },
+          {
+            "concurrency": 64,
+            "baseline_tok_s": 909.74,
+            "spec_tok_s": 709.1,
+            "speedup": 0.779,
+            "is_cliff": true,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 96,
+            "baseline_tok_s": 923.93,
+            "spec_tok_s": 665.73,
+            "speedup": 0.721,
+            "is_cliff": true,
+            "fits_in_vram": false
+          },
+          {
+            "concurrency": 128,
+            "baseline_tok_s": 931.19,
+            "spec_tok_s": 625.74,
+            "speedup": 0.672,
+            "is_cliff": true,
+            "fits_in_vram": false
+          }
+        ]
+      }
+    }
+  ]
+}
