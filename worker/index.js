@@ -17,7 +17,24 @@ function isPosNum(v) {
   return typeof v === "number" && Number.isFinite(v) && v > 0;
 }
 
+const ALLOWED_ROOFLINE_KEYS = new Set([
+  "params_b", "num_layers", "num_kv_heads", "head_dim", "kv_dtype",
+  "weight_bytes_per_param", "vision_tokens_per_req", "vram_gb",
+  "mem_bw_gbps", "tflops_fp16", "seq_len", "concurrency",
+]);
+const ALLOWED_SPEC_KEYS = new Set([
+  ...ALLOWED_ROOFLINE_KEYS, "alpha", "draft_k", "draft_overhead_ratio", "concurrencies",
+]);
+
+function checkAllowedKeys(body, allowed) {
+  const unknown = Object.keys(body).filter((k) => !allowed.has(k));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown field(s): ${unknown.join(", ")}`);
+  }
+}
+
 function computeRoofline(body) {
+  checkAllowedKeys(body, ALLOWED_ROOFLINE_KEYS);
   const paramsB = body.params_b ?? 70;
   const numLayers = body.num_layers ?? 80;
   const numKvHeads = body.num_kv_heads ?? 8;
@@ -45,7 +62,8 @@ function computeRoofline(body) {
     throw new Error("Hardware specs, seq_len, and concurrency must be positive finite numbers");
   }
 
-  const weightsGb = paramsB * weightBytes;
+  const weightsBytes = paramsB * 1e9 * weightBytes;
+  const weightsGb = weightsBytes / (1024.0 ** 3);
   const kvBytes = KV_BYTES[kvDtype];
   const kvPerTokenBytes = 2.0 * numLayers * numKvHeads * headDim * kvBytes;
   const kvPerTokenKb = kvPerTokenBytes / 1024.0;
@@ -61,7 +79,7 @@ function computeRoofline(body) {
 
   const ridgePoint = (tflops * 1e12) / (memBwGbps * 1e9);
   const flopsPerStep = 2.0 * (paramsB * 1e9) * concurrency;
-  const bytesPerStep = (weightsGb * (1024.0 ** 3)) + (kvPerTokenBytes * effectiveTokens * concurrency);
+  const bytesPerStep = weightsBytes + (kvPerTokenBytes * effectiveTokens * concurrency);
   const arithmeticIntensity = flopsPerStep / bytesPerStep;
 
   let bottleneck = "memory_bandwidth";
@@ -87,6 +105,7 @@ function computeRoofline(body) {
 }
 
 function computeSpecDecodeCliff(body) {
+  checkAllowedKeys(body, ALLOWED_SPEC_KEYS);
   const alpha = body.alpha ?? 0.75;
   const draftK = body.draft_k ?? 4;
   const draftOverhead = body.draft_overhead_ratio ?? 0.12;
@@ -137,13 +156,57 @@ export default {
       return jsonResponse({ status: "ok", service: "infercliff-api", version: "0.1.0" });
     }
     if (request.method === "GET" && url.pathname === "/openapi.json") {
+      const rooflineProps = {
+        params_b: { type: "number", default: 70, description: "Model parameters in billions" },
+        num_layers: { type: "integer", default: 80 },
+        num_kv_heads: { type: "integer", default: 8 },
+        head_dim: { type: "integer", default: 128 },
+        kv_dtype: { type: "string", enum: ["fp16", "bf16", "fp8", "nvfp4"], default: "fp8" },
+        weight_bytes_per_param: { type: "number", default: 1.0 },
+        vision_tokens_per_req: { type: "integer", default: 0 },
+        vram_gb: { type: "number", default: 80 },
+        mem_bw_gbps: { type: "number", default: 3350 },
+        tflops_fp16: { type: "number", default: 989 },
+        seq_len: { type: "integer", default: 4096 },
+        concurrency: { type: "integer", default: 1 },
+      };
       return jsonResponse({
         openapi: "3.1.0",
         info: { title: "InferCliff API", version: "0.1.0" },
         paths: {
           "/health": { get: { summary: "Health check" } },
-          "/v1/roofline": { post: { summary: "Compute LLM inference roofline & KV-cache VRAM" } },
-          "/v1/spec-decode-cliff": { post: { summary: "Simulate speculative decoding concurrency cliff" } },
+          "/v1/roofline": {
+            post: {
+              summary: "Compute LLM inference roofline & KV-cache VRAM",
+              requestBody: {
+                required: true,
+                content: { "application/json": { schema: { type: "object", additionalProperties: false, properties: rooflineProps } } },
+              },
+            },
+          },
+          "/v1/spec-decode-cliff": {
+            post: {
+              summary: "Simulate speculative decoding concurrency cliff",
+              requestBody: {
+                required: true,
+                content: {
+                  "application/json": {
+                    schema: {
+                      type: "object",
+                      additionalProperties: false,
+                      properties: {
+                        ...rooflineProps,
+                        alpha: { type: "number", default: 0.75 },
+                        draft_k: { type: "integer", default: 4 },
+                        draft_overhead_ratio: { type: "number", default: 0.12 },
+                        concurrencies: { type: "array", items: { type: "integer" } },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
       });
     }
