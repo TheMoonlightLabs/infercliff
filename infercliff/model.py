@@ -93,7 +93,8 @@ def compute_roofline(
     if seq_len <= 0 or concurrency <= 0:
         raise ValueError("seq_len and concurrency must be > 0")
 
-    weights_gb = model.params_b * model.weight_bytes_per_param
+    weights_bytes = model.params_b * 1e9 * model.weight_bytes_per_param
+    weights_gb = weights_bytes / (1024.0 ** 3)
     kv_bytes = KV_BYTES_PER_ELEM[model.kv_dtype]
     # 2 tensors (K and V) * layers * kv_heads * head_dim * bytes
     kv_per_token_bytes = 2.0 * model.num_layers * model.num_kv_heads * model.head_dim * kv_bytes
@@ -111,7 +112,7 @@ def compute_roofline(
     # Decode roofline: 2 * params_b * concurrency FLOPs per step; bytes = weights + kv_read
     ridge_point = (hw.tflops_fp16 * 1e12) / (hw.mem_bw_gbps * 1e9)
     flops_per_step = 2.0 * (model.params_b * 1e9) * concurrency
-    bytes_per_step = (weights_gb * (1024.0 ** 3)) + (kv_per_token_bytes * effective_tokens * concurrency)
+    bytes_per_step = weights_bytes + (kv_per_token_bytes * effective_tokens * concurrency)
     arithmetic_intensity = flops_per_step / bytes_per_step
 
     if arithmetic_intensity < ridge_point:
