@@ -165,13 +165,13 @@ export default {
     if (request.method === "GET" && url.pathname === "/openapi.json") return json(OPENAPI);
     if (request.method === "GET" && url.pathname === "/.well-known/x402") return json(X402_MANIFEST);
     if (request.method === "POST" && url.pathname === "/v1/trace/batch") {
-      const receipt = request.headers.get("X-Payment-Receipt");
-      const demo = request.headers.get("X-Demo-Mode") === "true";
-      if (!receipt && !demo) {
+      const receipt = (request.headers.get("X-Payment-Receipt") || "").trim();
+      const validReceipt = /^x402-v1:[0-9a-f]{64}:[0-9a-f]{128}$/i.test(receipt);
+      if (!validReceipt) {
         return new Response(
           JSON.stringify({
             ok: false,
-            error: "Payment Required: $0.005 USDC via x402 (see /.well-known/x402) or pass X-Payment-Receipt / X-Demo-Mode: true for sandbox preview.",
+            error: "Payment Required: $0.005 USDC via x402 (see /.well-known/x402). Provide a valid signed X-Payment-Receipt (x402-v1:<64-hex-tx>:<128-hex-sig>). Use POST /v1/trace for free single-scenario runs.",
             price_usdc: "0.005",
             manifest: "/.well-known/x402"
           }, null, 2),
@@ -196,7 +196,7 @@ export default {
         results.push(simulateTrace(model, gpu, spec, tp, Array.isArray(s.trace) && s.trace.length ? s.trace : defaultTrace));
       }
       results.sort((a, b) => a.p95_tpot_ms - b.p95_tpot_ms);
-      return json({ ok: true, tier: receipt ? "x402_paid" : "sandbox_demo", count: results.length, fastest: results[0].model + "@" + results[0].gpu, results });
+      return json({ ok: true, tier: "x402_paid", count: results.length, fastest: results[0].model + "@" + results[0].gpu, results });
     }
     if (request.method === "GET" && url.pathname === "/v1/presets") {
       return json({ ok: true, gpus: GPUS, models: MODELS, spec_profiles: SPEC });
