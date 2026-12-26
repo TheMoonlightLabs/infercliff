@@ -1,10 +1,11 @@
 import unittest
-from infercliff import (
+from infercliff.model import (
     HardwareSpec,
     ModelSpec,
     compute_roofline,
     compute_spec_decode_cliff,
 )
+
 
 
 class TestInferCliff(unittest.TestCase):
