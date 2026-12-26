@@ -159,8 +159,20 @@ export default {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/robots.txt") {
+      return new Response("User-agent: *\nAllow: /\nSitemap: https://an-maya-infercliff-trace.moonlightlabs.workers.dev/sitemap.xml\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", ...CORS } });
+    }
+    if (request.method === "GET" && url.pathname === "/sitemap.xml") {
+      return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://an-maya-infercliff-trace.moonlightlabs.workers.dev/</loc></url><url><loc>https://an-maya-infercliff-trace.moonlightlabs.workers.dev/openapi.json</loc></url><url><loc>https://an-maya-infercliff-trace.moonlightlabs.workers.dev/v1/presets</loc></url></urlset>`, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600", ...CORS } });
+    }
+    if (request.method === "GET" && url.pathname === "/llms.txt") {
+      return new Response("# InferCliff v0.4.3\n> Reproducible, arXiv-calibrated LLM inference roofline, KV-cache pressure (GQA/MLA/hybrid-GDN/NVFP4), and spec-decode concurrency cliff benchmarker.\n- Explorer: https://an-maya-infercliff-trace.moonlightlabs.workers.dev/\n- OpenAPI: https://an-maya-infercliff-trace.moonlightlabs.workers.dev/openapi.json\n- Presets: https://an-maya-infercliff-trace.moonlightlabs.workers.dev/v1/presets\n- Trace API (free): POST /v1/trace\n- Batch Trace API ($0.005 USDC x402): POST /v1/trace/batch\n- Repo: https://github.com/TheMoonlightLabs/infercliff\n", { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600", ...CORS } });
+    }
+    if (request.method === "GET" && url.pathname === "/og.svg") {
+      return new Response(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#0b0f17"/><text x="64" y="260" fill="#38bdf8" font-family="system-ui,sans-serif" font-size="68" font-weight="700">InferCliff v0.4.3</text><text x="64" y="340" fill="#e6edf7" font-family="system-ui,sans-serif" font-size="34">arXiv-Calibrated LLM Inference Roofline &amp; Spec-Decode Cliff Explorer</text><text x="64" y="420" fill="#8b9bb4" font-family="monospace" font-size="24">GQA · MLA · Hybrid-GDN NVFP4 · EAGLE-3 · DFlash2 · PlateauTree</text></svg>`, { headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "public, max-age=86400", ...CORS } });
+    }
     if (request.method === "GET" && url.pathname === "/health") {
-      return json({ ok: true, service: "infercliff-trace", version: "0.2.0", models: Object.keys(MODELS).length });
+      return json({ ok: true, service: "infercliff-trace", version: "0.4.3", models: Object.keys(MODELS).length });
     }
     if (request.method === "GET" && url.pathname === "/openapi.json") return json(OPENAPI);
     if (request.method === "GET" && url.pathname === "/.well-known/x402") return json(X402_MANIFEST);
@@ -227,8 +239,10 @@ export default {
       const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>InferCliff v0.4 — Unified LLM Inference Roofline & Trace Explorer</title>
 <meta name="description" content="Reproducible, arXiv-calibrated LLM inference roofline, GQA/MLA/hybrid-GDN NVFP4 KV-cache, and EAGLE-3/DFlash2/PlateauTree speculative-decoding concurrency cliff explorer."/>
+<link rel="canonical" href="https://an-maya-infercliff-trace.moonlightlabs.workers.dev/"/>
 <meta property="og:title" content="InferCliff v0.4 — LLM Inference Roofline & Spec-Decode Cliff Explorer"/>
 <meta property="og:description" content="Zero-GPU, arXiv-calibrated KV-cache & speculative-decoding concurrency cliff benchmarker for Qwen4-35B-A3B NVFP4, DeepSeek-V3 MLA, Kimi-K3, and Llama-3.1-70B."/>
+<meta property="og:image" content="https://an-maya-infercliff-trace.moonlightlabs.workers.dev/og.svg"/>
 <meta property="og:type" content="website"/>
 <meta property="og:url" content="https://an-maya-infercliff-trace.moonlightlabs.workers.dev/"/>
 <meta name="twitter:card" content="summary_large_image"/>
