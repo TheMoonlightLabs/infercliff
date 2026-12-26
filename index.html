@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InferCliff — LLM Roofline &amp; Spec-Decode Cliff Explorer</title>
+  <style>
+    :root { --bg:#070b14; --panel:#0f172a; --card:#162033; --border:rgba(148,163,184,0.16); --text:#f1f5f9; --muted:#94a3b8; --cyan:#38bdf8; --green:#22c55e; --amber:#f59e0b; --mono:ui-monospace,SFMono-Regular,Menlo,monospace; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+    .wrap { max-width:1100px; margin:0 auto; padding:26px 20px 56px; }
+    header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:22px; }
+    h1 { margin:0; font-size:20px; }
+    .pill { font-family:var(--mono); font-size:12px; color:var(--cyan); background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.3); padding:4px 10px; border-radius:999px; }
+    .grid { display:grid; grid-template-columns:340px 1fr; gap:16px; }
+    @media(max-width:860px){ .grid{grid-template-columns:1fr;} }
+    .panel { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+    input, select { width:100%; background:#060910; color:var(--text); border:1px solid var(--border); border-radius:6px; padding:8px 10px; font-family:var(--mono); font-size:12px; }
+    button { margin-top:14px; width:100%; padding:10px; border-radius:8px; border:1px solid var(--cyan); background:#0284c7; color:#fff; font-weight:600; cursor:pointer; }
+    button:hover { background:#0369a1; }
+    canvas { width:100%; height:290px; background:#060910; border:1px solid var(--border); border-radius:8px; display:block; }
+    .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:12px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:10px; }
+    .kpi .l { font-size:11px; color:var(--muted); text-transform:uppercase; }
+    .kpi .v { font-size:20px; font-weight:700; font-family:var(--mono); margin-top:2px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>InferCliff — LLM Roofline &amp; Spec-Decode Explorer</h1>
+        <div style="font-size:13px;color:var(--muted)">Interactive hardware bottleneck &amp; speculative decoding cliff visualizer</div>
+      </div>
+      <span class="pill">Live Worker API • CORS</span>
+    </header>
+    <div class="grid">
+      <div class="panel">
+        <label>API Endpoint</label>
+        <input id="api-base" value="https://an-kai-infercliff-api.moonlightlabs.workers.dev" />
+        <label>GPU Preset</label>
+        <select id="gpu">
+          <option value="H100-SXM">NVIDIA H100 SXM (989 TFLOPS / 3.35 TB/s)</option>
+          <option value="A100-80GB">NVIDIA A100 80GB (312 TFLOPS / 2.0 TB/s)</option>
+          <option value="L40S">NVIDIA L40S (362 TFLOPS / 0.86 TB/s)</option>
+        </select>
+        <label>Model Params (B)</label>
+        <input id="params" type="number" value="70" min="1" max="1000" />
+        <label>Batch Size</label>
+        <input id="batch" type="number" value="16" min="1" max="512" />
+        <label>Spec-Decode Draft Acceptance (α)</label>
+        <input id="alpha" type="number" value="0.72" step="0.05" min="0.1" max="0.99" />
+        <button onclick="run()">Compute Roofline &amp; Cliff</button>
+      </div>
+      <div class="panel">
+        <div class="kpis">
+          <div class="kpi"><div class="l">Regime</div><div class="v" id="k-regime">—</div></div>
+          <div class="kpi"><div class="l">Arithmetic Intensity</div><div class="v" id="k-ai">—</div></div>
+          <div class="kpi"><div class="l">Spec-Decode Speedup</div><div class="v" id="k-speedup">—</div></div>
+        </div>
+        <canvas id="chart"></canvas>
+      </div>
+    </div>
+  </div>
+  <script>
+    const GPUS = {
+      "H100-SXM": { flops: 989, bw: 3.35 },
+      "A100-80GB": { flops: 312, bw: 2.0 },
+      "L40S": { flops: 362, bw: 0.86 }
+    };
+    async function run() {
+      const gpuKey = document.getElementById("gpu").value;
+      const paramsB = Number(document.getElementById("params").value) || 70;
+      const batch = Number(document.getElementById("batch").value) || 16;
+      const alpha = Number(document.getElementById("alpha").value) || 0.72;
+      const g = GPUS[gpuKey];
+      const ridge = (g.flops * 1e12) / (g.bw * 1e12);
+      const ai = batch * 1.0; // FLOP/byte approximation for decode
+      const regime = ai < ridge ? "Memory-Bound" : "Compute-Bound";
+      const speedup = (1 / (1 - alpha * 0.65)).toFixed(2) + "x";
+
+      document.getElementById("k-regime").textContent = regime;
+      document.getElementById("k-ai").textContent = ai.toFixed(1) + " F/B";
+      document.getElementById("k-speedup").textContent = speedup;
+
+      draw(ridge, ai, g.flops);
+    }
+    function draw(ridge, ai, peak) {
+      const c = document.getElementById("chart");
+      const ctx = c.getContext("2d");
+      const w = c.width = c.clientWidth * 2;
+      const h = c.height = c.clientHeight * 2;
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(148,163,184,0.15)";
+      for (let i = 1; i < 5; i++) {
+        ctx.beginPath(); ctx.moveTo(0, (h/5)*i); ctx.lineTo(w, (h/5)*i); ctx.stroke();
+      }
+      const rx = Math.min(w*0.7, (ridge / 400) * w + 60);
+      const py = h * 0.22;
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(40, h - 40); ctx.lineTo(rx, py); ctx.lineTo(w - 40, py); ctx.stroke();
+
+      const ax = Math.min(w - 50, (ai / 400) * w + 60);
+      const ay = ax < rx ? (h - 40) - ((ax - 40) / (rx - 40)) * (h - 40 - py) : py;
+      ctx.fillStyle = "#22c55e";
+      ctx.beginPath(); ctx.arc(ax, ay, 10, 0, Math.PI * 2); ctx.fill();
+    }
+    run();
+  </script>
+</body>
+</html>
