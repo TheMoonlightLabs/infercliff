@@ -45,7 +45,8 @@ function computeRoofline(body) {
     throw new Error("Hardware specs, seq_len, and concurrency must be positive finite numbers");
   }
 
-  const weightsGb = paramsB * weightBytes;
+  const weightsBytes = paramsB * 1e9 * weightBytes;
+  const weightsGb = weightsBytes / (1024.0 ** 3);
   const kvBytes = KV_BYTES[kvDtype];
   const kvPerTokenBytes = 2.0 * numLayers * numKvHeads * headDim * kvBytes;
   const kvPerTokenKb = kvPerTokenBytes / 1024.0;
@@ -61,7 +62,7 @@ function computeRoofline(body) {
 
   const ridgePoint = (tflops * 1e12) / (memBwGbps * 1e9);
   const flopsPerStep = 2.0 * (paramsB * 1e9) * concurrency;
-  const bytesPerStep = (weightsGb * (1024.0 ** 3)) + (kvPerTokenBytes * effectiveTokens * concurrency);
+  const bytesPerStep = weightsBytes + (kvPerTokenBytes * effectiveTokens * concurrency);
   const arithmeticIntensity = flopsPerStep / bytesPerStep;
 
   let bottleneck = "memory_bandwidth";
